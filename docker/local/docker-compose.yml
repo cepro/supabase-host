@@ -151,23 +151,6 @@ services:
         "postgrest"
       ]
 
-  meta:
-    container_name: supabase-meta
-    image: public.ecr.aws/supabase/postgres-meta:v0.100.0@sha256:145325b7e39f8ef4931d6e8cfd3f6f4d655de09d72a2ccc96d9513542c2202bd
-    restart: unless-stopped
-    depends_on:
-      db:
-        # Disable this if you are using an external Postgres database
-        condition: service_healthy
-    environment:
-      PG_META_PORT: 8080
-      PG_META_DB_HOST: ${POSTGRES_HOST}
-      PG_META_DB_PORT: ${POSTGRES_PORT}
-      PG_META_DB_NAME: ${POSTGRES_DB}
-      PG_META_DB_USER: ${SUPABASE_ADMIN_USER}
-      PG_META_DB_PASSWORD: ${SUPABASE_ADMIN_PASSWORD}
-      CRYPTO_KEY: ${PG_META_CRYPTO_KEY}
-
   db:
     # pin image so we don't have a monster download locally everytime pg17 is upgraded.
     # occasionally manually upgrade to latest pg17 here (keep in step with MGF / Timescale Cloud):
