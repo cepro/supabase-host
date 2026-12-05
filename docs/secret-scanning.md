@@ -18,3 +18,7 @@ tracked and scanned. Use sanitized examples for shared request files.
 
 Hooks are an early warning and can be bypassed. CI and GitHub push protection
 provide independent checks. Keep full-history reports private and redacted.
+
+## Owner-reviewed exceptions (2026-12-05)
+
+The exact image tag `v2.177.0-amd64` is allowlisted for the generic-key rule in the Docker Compose and Fly auth configuration files; credential detection remains active there.

@@ -14,3 +14,14 @@ description = "Known public anonymous client keys (exact payloads only)"
 regexes = [
   '''^[^.]+\.eyAgCiAgICAicm9sZSI6ICJhbm9uIiwKICAgICJpc3MiOiAic3VwYWJhc2UtZGVtbyIsCiAgICAiaWF0IjogMTY0MTc2OTIwMCwKICAgICJleHAiOiAxNzk5NTM1NjAwCn0\.[^.]+$''',
 ]
+
+[[rules]]
+id = "generic-api-key"
+[[rules.allowlists]]
+description = "Owner-reviewed Supabase Docker image version, not a credential"
+condition = "AND"
+paths = [
+  '''^docker/local/docker-compose\.yml$''',
+  '''^fly/auth/fly-auth(-mgf)?\.toml$''',
+]
+regexes = ['''^v2\.177\.0-amd64$''']
