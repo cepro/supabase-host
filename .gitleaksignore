@@ -1,0 +1,13 @@
+# Owner-reviewed historical findings (2026-12-05). Each is an exact
+# fingerprint, so new leaks are still caught. Reviewed: old/local Supabase
+# JWTs (live MGF keys rotated 2026-12-04), upstream Supabase defaults,
+# retired BEC/postgres-meta values, and a 2023 Stripe test SetupIntent.
+4c3d3b58f9766a86bf5a5fbfef62a457abfe5d04:docker/local/.env.example:generic-api-key:41
+52af82f21b617b3f50e8574d67cb772b2a45df29:docker/.env.timescaleexample:generic-api-key:12
+52af82f21b617b3f50e8574d67cb772b2a45df29:docker/.env.timescaleexample:jwt:9
+7cf4badf3ba7dd75029cb586ea55e4d1f83dce35:docker/.env:generic-api-key:12
+7cf4badf3ba7dd75029cb586ea55e4d1f83dce35:docker/.env:jwt:9
+97052ae60c9d17dc1a3619e9138ef02def942224:docker/.env.example:generic-api-key:12
+97052ae60c9d17dc1a3619e9138ef02def942224:docker/.env.example:jwt:9
+c578a58f20d6de6f1a2b0e8b179cc734c34a421f:fly/studio/secrets.sh:generic-api-key:4
+c578a58f20d6de6f1a2b0e8b179cc734c34a421f:fly/studio/secrets.sh:jwt:3
