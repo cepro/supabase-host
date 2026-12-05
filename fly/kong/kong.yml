@@ -232,35 +232,6 @@ services:
   #       paths:
   #         - /analytics/v1/
 
-  ## Kong Status Endpoints
-  - name: kong-status
-    _comment: 'Kong Status: /kong-info -> http://127.0.0.1:8001/status'
-    url: http://127.0.0.1:8001/status
-    routes:
-      - name: kong-status-info
-        strip_path: true
-        paths:
-          - /kong-info
-    plugins:
-      - name: cors
-      - name: basic-auth
-        config:
-          hide_credentials: true
-
-  - name: kong-version
-    _comment: 'Kong Version: /kong-version -> http://127.0.0.1:8001/'
-    url: http://127.0.0.1:8001/
-    routes:
-      - name: kong-version-info
-        strip_path: true
-        paths:
-          - /kong-version
-    plugins:
-      - name: cors
-      - name: basic-auth
-        config:
-          hide_credentials: true
-
   ## Home App - API Documentation (Protected)
   - name: home-docs
     _comment: 'Home Docs: /api/docs/* -> http://supabase-home-$ENVIRONMENT.flycast:8000/api/docs/*'
