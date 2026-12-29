@@ -8,6 +8,7 @@ primary_region = 'lhr'
 
 [build]
   dockerfile = '../../../simt-supabase-home/Dockerfile'
+  context = '../../../simt-supabase-home'
   build_args = { }
   ignorefile = '../../../simt-supabase-home/.dockerignore'
 
