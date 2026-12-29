@@ -1,0 +1,9 @@
+# Direct ports to PostgREST and the auth service. They bypass Kong and its origin limit, so they
+# are off by default: ./start.sh data --debug
+services:
+  rest:
+    ports:
+      - "127.0.0.1:8224:3000"
+  auth:
+    ports:
+      - "127.0.0.1:8225:9999"

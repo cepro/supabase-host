@@ -13,8 +13,10 @@ cp secrets.example.sh secrets-<myorg>.sh
 # Edit secrets-<myorg>.sh with actual JWT values from simt-supabase/local-dev.env
 ./secrets-<myorg>.sh
 
-# Deploy
-fly --config fly-home-<myorg>.toml deploy
+# Deploy. The image build installs a private package, so it needs a token as a build secret.
+# Without it the build fails and the running site stays as it is. How to get the token is in the
+# Deployment section of the README in simt-supabase-home.
+fly --config fly-home-<myorg>.toml deploy --build-secret github_packages_token="$GITHUB_PACKAGES_TOKEN"
 
 # Scale (auto-start on demand)
 fly --config fly-home-<myorg>.toml scale count 1

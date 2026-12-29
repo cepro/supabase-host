@@ -1,0 +1,97 @@
+# MyEnergy local stack on the dev fork (simt-prod-fork, Tiger service fj6biluamm).
+# Third-party and unchanged backends run here; our own code runs natively on the Mac.
+# Start with ./start.sh (it runs ./preflight.sh first). Never `docker compose up` by hand.
+# Every published port binds 127.0.0.1. Ports: ~/DEV_PORTS.md, block 8220-8229.
+name: myenergy-fork
+
+services:
+  rest:
+    # Production runs PostgREST 12.2.3 (supabase-host/fly/rest/Dockerfile).
+    image: postgrest/postgrest:v12.2.3
+    restart: "no"
+    # No published port: Kong is the way in. ./start.sh data --debug publishes 8224.
+    environment:
+      PGRST_DB_URI: postgres://authenticator:${AUTHENTICATOR_PASSWORD}@${FORK_HOST}:${FORK_PORT}/${FORK_DB}?sslmode=require
+      PGRST_DB_SCHEMAS: public,storage,graphql_public,flux,myenergy,flows
+      PGRST_DB_ANON_ROLE: anon
+      PGRST_DB_USE_LEGACY_GUCS: "false"
+      PGRST_JWT_SECRET: ${JWT_SECRET}
+      PGRST_LOG_LEVEL: info
+      PGRST_DB_POOL: 5
+
+  postgraphile:
+    # Same image and start script as production (graphile/postgraphile:4, --jwt-role role).
+    build:
+      context: ${POSTGRAPHILE_BUILD:?start the stack with start.sh}
+    restart: "no"
+    ports:
+      - "127.0.0.1:8223:5000"
+    environment:
+      DATABASE_URL: postgres://postgraphile:${POSTGRAPHILE_PASSWORD}@${FORK_HOST}:${FORK_PORT}/${FORK_DB}?sslmode=require
+      JWT_SECRET: ${JWT_SECRET}
+      PGSSLMODE: require
+
+  kong:
+    # Production image (supabase-host/fly/kong/fly-kong-mgf.toml). Routes are rendered from the
+    # production kong.yml by ./render-kong.sh, with upstreams pointed at this stack.
+    image: public.ecr.aws/supabase/kong:2.8.1
+    restart: "no"
+    ports:
+      - "127.0.0.1:8221:8000"
+    volumes:
+      - ./rendered/kong.yml:/tmp/kong.yml:ro
+    environment:
+      KONG_DATABASE: "off"
+      KONG_DECLARATIVE_CONFIG: /tmp/kong.yml
+      KONG_DNS_ORDER: LAST,A,CNAME
+      KONG_LOG_LEVEL: notice
+      KONG_NGINX_PROXY_PROXY_BUFFERS: 64 160k
+      KONG_NGINX_PROXY_PROXY_BUFFER_SIZE: 160k
+      KONG_PLUGINS: request-transformer,cors,key-auth,acl,basic-auth
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    depends_on: [rest, postgraphile]
+
+  mail:
+    # Mail sink: catches everything the auth service sends. Nothing is relayed.
+    image: axllent/mailpit:v1.21
+    restart: "no"
+    ports:
+      - "127.0.0.1:8227:8025"
+      - "127.0.0.1:8228:1025"
+    profiles: [auth]
+
+  auth:
+    # Production runs v2.177.0. Despite the tag, the registry also lists an arm64 build, so no
+    # platform is forced. Never v2.197.0: it would migrate the fork's auth schema.
+    image: ghcr.io/cepro/supabase-auth:v2.177.0-amd64
+    restart: "no"
+    # No published port: Kong is the way in. ./start.sh auth --debug publishes 8225.
+    environment:
+      GOTRUE_API_HOST: 0.0.0.0
+      GOTRUE_API_PORT: "9999"
+      API_EXTERNAL_URL: http://localhost:8221
+      GOTRUE_SITE_URL: http://waterlilies.localhost:8220
+      GOTRUE_URI_ALLOW_LIST: http://waterlilies.localhost:*/**,http://hazelmead.localhost:*/**,http://localhost:*/**
+      GOTRUE_MAILER_EXTERNAL_HOSTS: localhost
+      GOTRUE_DB_DRIVER: postgres
+      GOTRUE_DB_DATABASE_URL: postgres://supabase_auth_admin:${AUTH_ADMIN_PASSWORD}@${FORK_HOST}:${FORK_PORT}/${FORK_DB}?sslmode=require
+      DB_ADMIN_ROLE: supabase_admin
+      GOTRUE_JWT_SECRET: ${JWT_SECRET}
+      GOTRUE_JWT_ADMIN_ROLES: service_role
+      GOTRUE_JWT_AUD: authenticated
+      GOTRUE_EXTERNAL_EMAIL_ENABLED: "true"
+      GOTRUE_EXTERNAL_PHONE_ENABLED: "false"
+      GOTRUE_EXTERNAL_ANONYMOUS_USERS_ENABLED: "false"
+      GOTRUE_MAILER_AUTOCONFIRM: "true"
+      GOTRUE_SMS_AUTOCONFIRM: "false"
+      GOTRUE_DISABLE_SIGNUP: "true"
+      GOTRUE_HOOK_CUSTOM_ACCESS_TOKEN_ENABLED: "true"
+      GOTRUE_HOOK_CUSTOM_ACCESS_TOKEN_URI: pg-functions://postgres/myenergy/customer_jwt_token_hook
+      GOTRUE_SMTP_HOST: mail
+      GOTRUE_SMTP_PORT: "1025"
+      # No SMTP user: the auth service refuses to send a password to a host other than
+      # localhost without TLS, so a login here would make every email fail.
+      GOTRUE_SMTP_ADMIN_EMAIL: noreply@myenergy-fork.localhost
+    depends_on: [mail]
+    profiles: [auth]
