@@ -1,4 +1,4 @@
-# MyEnergy local stack on the dev fork (simt-prod-fork, Tiger service fj6biluamm).
+# MyEnergy local stack on a development copy of the database.
 # Third-party and unchanged backends run here; our own code runs natively on the Mac.
 # Start with ./start.sh (it runs ./preflight.sh first). Never `docker compose up` by hand.
 # Every published port binds 127.0.0.1. Ports: ~/DEV_PORTS.md, block 8220-8229.

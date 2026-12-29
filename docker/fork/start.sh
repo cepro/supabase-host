@@ -20,7 +20,7 @@ if [ "$what" = java ]; then
   if lsof -nP -iTCP:$JAVA_PORT -sTCP:LISTEN >/dev/null 2>&1; then echo "port $JAVA_PORT is already in use; not starting" >&2; exit 1; fi
   ./check-queues.sh || exit 1
   JAVA_HOME=$(/usr/libexec/java_home -v 17)
-  # The log holds residents' data (the service logs at DEBUG), so keep it owner-only.
+  # Keep the log owner-only: the service logs at DEBUG.
   umask 077; mkdir -p run
   here=$(pwd)
   # Clean environment: only java.env, read as plain KEY=VALUE lines and never evaluated.

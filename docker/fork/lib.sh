@@ -1,5 +1,4 @@
 # Shared by the stack's scripts. Source it from this folder; it starts nothing.
-FORK_ID=fj6biluamm            # simt-prod-fork, re-forked 2026-12-27
 KONG_PORT=8221
 JAVA_PORT=8222
 
@@ -11,6 +10,10 @@ until [ -d "$ROOT/supabase-host" ] && [ -d "$ROOT/simt-j-myenergyservice" ]; do
   ROOT=$(dirname "$ROOT")
 done
 SECRETS=$ROOT/.secrets/myenergy-fork
+# Which database is the fork, and which must never be used. Empty if the file or line is missing;
+# the preflight, audit.sh and check-queues.sh then refuse, and stop.sh still works.
+id_of() { sed -n "s/^$1=//p" "$SECRETS/ids.env" 2>/dev/null || true; }
+FORK_ID=$(id_of FORK_ID); PROD_ID=$(id_of PROD_ID); RETIRED_IDS=$(id_of RETIRED_IDS)
 JAVA_REPO=$ROOT/simt-j-myenergyservice
 FORK_PROPS=$JAVA_REPO/src/main/resources/application-fork.properties
 JAVA_PID=run/java.pid

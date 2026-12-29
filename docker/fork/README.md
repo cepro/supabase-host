@@ -1,21 +1,21 @@
 # MyEnergy stack on a development copy of the database
 
 Runs PostgREST, PostGraphile, Kong, the auth service and a mail sink in Docker, and the MyEnergy
-Java service and Supabase home natively, against a **fork** of the production database. For a
+Java service and Supabase home natively, against a **fork**: a development copy of the database. For a
 stack with its own empty database, use `docker/local/` instead.
 
-The data in a fork is **real residents' data**. Nothing in this stack may reach production.
+Nothing in this stack may reach production.
 
 ## Before the first start
 
 1. Clone these repos side by side in one workspace folder: `supabase-host`,
    `simt-j-myenergyservice` (it needs the `fork` profile) and `simt-supabase-home`. The scripts
    find the folder by looking upwards for them.
-2. Copy `stack.env.example` and `java.env.example` to `<workspace>/.secrets/myenergy-fork/`, without
-   `.example`, and fill them in. Both must be mode 600.
+2. Copy `stack.env.example`, `java.env.example` and `ids.env.example` to
+   `<workspace>/.secrets/myenergy-fork/`, without `.example`, and fill them in. All must be mode 600.
 3. On the fork, give `authenticator`, `supabase_auth_admin` and `postgraphile` new passwords.
    Never use production's.
-4. After a new fork, change `FORK_ID` in `lib.sh`, and add the old id to the preflight's list.
+4. After a new fork, change `FORK_ID` in `ids.env`, and add the old id to `RETIRED_IDS` there.
 5. `audit.sh` and `check-queues.sh` read the fork's admin login from
    `~/.simt/flux/tiger-prod-fork.env`, as does `fork-report.py`. Their sessions are read-only.
 
@@ -52,6 +52,8 @@ listed in `render-kong.sh`.
 
 ## Rules the preflight enforces
 
+- `ids.env` says which database is the fork and which is production. If either is missing, nothing
+  starts.
 - Every database address is the fork. An unknown host is refused, not only production's.
 - The signing secret is private to this machine. With Supabase's published default, any web page
   open in a browser here could forge a `service_role` token.

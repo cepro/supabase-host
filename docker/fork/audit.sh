@@ -19,7 +19,7 @@ pid=$(lsof -nP -iTCP:$JAVA_PORT -sTCP:LISTEN 2>/dev/null | awk 'NR==2{print $2}'
 if [ -z "${pid:-}" ]; then echo "  not running"; exit 0; fi
 conns=$(lsof -nP -a -p "$pid" -iTCP -sTCP:ESTABLISHED 2>/dev/null | awk 'NR>1{print $9}' | grep -- '->' | sed 's/.*->//')
 printf '%s\n' "$conns" | sort | uniq -c
-# Tiger serves production and the fork from the same IP addresses, so an address proves nothing.
+# Databases can share IP addresses, so an address alone proves nothing.
 # The port and the fork's own session list do: every database connection must be in both.
 port=$(sed -n 's/^FORK_PORT=//p' "$SECRETS/stack.env"); fork_ips=$(dig +short "$PGHOST")
 other=$(printf '%s\n' "$conns" | grep -vE '^(127\.0\.0\.1|\[::1\]):' | while IFS= read -r c; do

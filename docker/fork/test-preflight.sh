@@ -62,4 +62,17 @@ expect "real DocuSeal address" "DocuSeal address is not local"
 reset; edit "$S/java.env" '/^SERVER_ADDRESS=/d'
 expect "Java service on every interface" "SERVER_ADDRESS is not 127.0.0.1"
 
+reset; rm "$S/ids.env"
+expect "ids file missing" "FORK_ID is missing or malformed"
+reset; edit "$S/ids.env" 's/^FORK_ID=.*/FORK_ID=/'
+expect "fork id empty" "FORK_ID is missing or malformed"
+expect "fork id set only in the shell" "FORK_ID is missing or malformed" FORK_ID="$FORK_ID"
+reset; edit "$S/ids.env" '/^PROD_ID=/d'
+expect "production id missing" "PROD_ID is missing or malformed"
+reset; edit "$S/ids.env" "s/^FORK_ID=.*/FORK_ID=$PROD_ID/"
+expect "fork id is production's" "FORK_ID is production's id or a retired one"
+reset; echo "# $PROD_ID" >> "$S/java.env"
+expect "production id in the settings" "'$PROD_ID' found in"
+for r in $RETIRED_IDS; do reset; echo "# $r" >> "$S/java.env"; expect "retired id in the settings" "'$r' found in"; done
+
 [ $fails -eq 0 ] && echo "test-preflight: PASS" || { echo "test-preflight: $fails WRONG"; exit 1; }
