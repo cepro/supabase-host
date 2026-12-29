@@ -32,9 +32,7 @@ reset
 "$W/preflight.sh" >/dev/null 2>&1 && echo "  ok    unbroken copy passes" || { echo "  WRONG unbroken copy fails"; fails=$((fails+1)); }
 
 expect "shell FORK_HOST override" "unset these shell variables first: FORK_HOST" FORK_HOST=shell-override.example
-# Supabase's published default, joined here so that secret scanners do not flag this file.
-default=$(printf '%s-' super secret jwt token with at least 32 characters)long
-edit "$S/stack.env" "s/^JWT_SECRET=.*/JWT_SECRET=$default/"
+edit "$S/stack.env" 's/^JWT_SECRET=.*/JWT_SECRET=super-secret-jwt-token-with-at-least-32-characters-long/'
 expect "public default signing secret" "signing secret is the public default"
 reset; edit "$S/stack.env" 's/^FORK_HOST=.*/FORK_HOST=elsewhere.example/'
 expect "unknown database host" "resolved: a database address is not the fork"
