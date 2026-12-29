@@ -42,7 +42,7 @@ hosts=$(grep -hoE '(postgres(ql)?://[^@ ]*@|jdbc:postgresql://)[A-Za-z0-9.-]+' $
         | sed -E 's#.*[@/]##' | sort -u)
 fh=$(sed -n 's/^FORK_HOST=//p' "$SECRETS/stack.env")
 for h in $hosts $fh; do
-  case "$h" in ${FORK_ID}.*) ok "database host is the fork ($FORK_ID…)";; *) bad "database host is not the fork: $h";; esac
+  case "$h" in ${FORK_ID}.*) ok "database host is the fork (${FORK_ID}…)";; *) bad "database host is not the fork: $h";; esac
 done
 [ -n "$fh" ] || bad "FORK_HOST is empty"
 # compose must take its database host from FORK_HOST, never a literal
