@@ -1,0 +1,3 @@
+# Rendered Kong config (holds keys), process ids and logs (hold residents' data)
+rendered/
+run/
