@@ -17,7 +17,7 @@ The data in a fork is **real residents' data**. Nothing in this stack may reach 
    Never use production's.
 4. After a new fork, change `FORK_ID` in `lib.sh`, and add the old id to the preflight's list.
 5. `audit.sh` and `check-queues.sh` read the fork's admin login from
-   `~/.simt/flux/tiger-prod-fork.env`. Their sessions are read-only.
+   `~/.simt/flux/tiger-prod-fork.env`, as does `fork-report.py`. Their sessions are read-only.
 
 ## Use
 
@@ -43,6 +43,9 @@ a clean environment because a shell variable would otherwise override the settin
 | PostgREST and auth, direct (`--debug` only) | 8224, 8225 |
 | Supabase home | 8226 |
 | Mail sink: web page, SMTP | 8227, 8228 |
+
+http://localhost:8226/local/fork shows how fresh the fork is, whether its schema matches the repos, and
+which outside services its data points at. `fork-report.py` reads those figures, counts only.
 
 Everything binds 127.0.0.1. Browsers may call Kong only from the local apps' own addresses,
 listed in `render-kong.sh`.

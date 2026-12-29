@@ -9,11 +9,12 @@ cd "$(dirname "$0")"
 root=$ROOT
 T=$(mktemp -d) || exit 1
 trap 'rm -rf "$T"' EXIT INT TERM
-W=$T/_local/myenergy-fork; S=$T/.secrets/myenergy-fork; P=$T/simt-j-myenergyservice/src/main/resources
+W=$T/_local/myenergy-fork; S=$T/.secrets/myenergy-fork; P=$T/simt-j-myenergyservice/src/main/resources; H=$T/simt-supabase-home
 fails=0
 reset() {
-  rm -rf "$T/_local" "$T/.secrets" "$T/simt-j-myenergyservice"
-  mkdir -p "$W/rendered" "$S" "$P"
+  rm -rf "$T/_local" "$T/.secrets" "$T/simt-j-myenergyservice" "$H"
+  mkdir -p "$W/rendered" "$S" "$P" "$H/lib" "$H/routes"
+  cp -p "$root/simt-supabase-home/lib/local-stack.ts" "$H/lib/"; cp -p "$root/simt-supabase-home/routes/fork.ts" "$H/routes/"
   cp -p ./*.sh ./*.yml "$W/"; cp -p rendered/kong.yml "$W/rendered/"
   cp -p "$root"/.secrets/myenergy-fork/*.env "$S/"
   cp -p "$root/simt-j-myenergyservice/src/main/resources/application-fork.properties" "$P/"
@@ -52,6 +53,8 @@ reset; echo 'stripeSecretKey=sk_live_x' >> "$P/application-fork.properties"
 expect "live Stripe key in application-fork.properties" "'sk_live_' found"
 reset; rm "$P/application-fork.properties"
 expect "fork profile missing" "missing application-fork.properties"
+reset; rm "$H/lib/local-stack.ts"
+expect "Supabase home on the wrong branch" "simt-supabase-home has no local pages"
 reset; edit "$S/java.env" '/^TOPUPMETERSUKXAPITOKEN=/d'
 expect "Topupmeters token missing" "TOPUPMETERSUKXAPITOKEN is missing"
 reset; edit "$S/java.env" 's#^DOCUSEAL_API_URL=.*#DOCUSEAL_API_URL=https://api.docuseal.com#'

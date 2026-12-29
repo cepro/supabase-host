@@ -21,6 +21,8 @@ done
 
 # The Java service runs with its fork profile, which binds it to this Mac and to the local ports.
 [ -f "$FORK_PROPS" ] && ok "the Java service has its fork profile" || bad "missing application-fork.properties; is simt-j-myenergyservice on a branch that has it?"
+# On a branch without the local pages, Supabase home would show production's catalogue instead.
+[ -f "$HOME_REPO/lib/local-stack.ts" ] && [ -f "$HOME_REPO/routes/fork.ts" ] && ok "Supabase home has its local pages" || bad "simt-supabase-home has no local pages; is it on a branch that has them?"
 
 FILES="docker-compose.yml docker-compose.debug.yml rendered/kong.yml $SECRETS/stack.env $SECRETS/java.env $FORK_PROPS"
 EXTRA=""

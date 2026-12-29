@@ -44,10 +44,10 @@ elif [ "$what" = home ]; then
   umask 077; mkdir -p run
   here=$(pwd)
   # Clean environment. The repo's own .env is never read: it points at production's Kong.
-  set -- PATH="$PATH" HOME="$HOME" STACK_ENV=local HOST=127.0.0.1 PORT=8226 KONG_BASE_URL=http://localhost:$KONG_PORT \
+  set -- PATH="$PATH" HOME="$HOME" STACK_ENV=local HOST=127.0.0.1 PORT=8226 KONG_BASE_URL=http://localhost:$KONG_PORT FORK_REPORT="$here/fork-report.py" \
     SUPABASE_ANON_KEY="$(sed -n 's/^ANON_KEY=//p' "$SECRETS/stack.env")"
   cd "$HOME_REPO"
-  nohup env -i "$@" deno run --allow-net --allow-env --allow-read --watch main.ts > "$here/$HOME_LOG" 2>&1 < /dev/null &
+  nohup env -i "$@" deno run --allow-net --allow-env --allow-read "--allow-run=$here/fork-report.py" --watch main.ts > "$here/$HOME_LOG" 2>&1 < /dev/null &
   echo $! > "$here/$HOME_PID"
   cd "$here"
   i=0
