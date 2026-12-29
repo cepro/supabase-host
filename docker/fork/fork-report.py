@@ -5,13 +5,14 @@ session and never reads production. If the fork cannot be read it says so and gi
 import datetime, json, os, re, subprocess, sys
 
 HERE = os.path.dirname(os.path.realpath(__file__))
-LIB = open(os.path.join(HERE, "lib.sh")).read()
-FORK_ID = re.search(r"^FORK_ID=(\w+)", LIB, re.M).group(1)
 ENV_FILE = os.path.expanduser("~/.simt/flux/tiger-prod-fork.env")
 root = HERE
 while not all(os.path.isdir(os.path.join(root, d)) for d in ("supabase-host", "simt-j-myenergyservice")):
     if root == "/": sys.exit("no workspace folder above this script")
     root = os.path.dirname(root)
+try: ids = open(os.path.join(root, ".secrets/myenergy-fork/ids.env")).read()
+except OSError: ids = ""
+FORK_ID = (re.findall(r"^FORK_ID=([a-z0-9]+)$", ids, re.M) or [""])[0]
 
 # Schema, its sqitch registry, the repo, and the branch that production is released from.
 SCHEMAS = [
@@ -27,6 +28,7 @@ def finish(d):
 
 def run(args, **kw): return subprocess.run(args, capture_output=True, text=True, timeout=25, **kw)
 
+if not FORK_ID: finish({"ok": False, "error": "FORK_ID is not set in ids.env, so nothing was read"})
 try: text = open(ENV_FILE).read()
 except OSError: finish({"ok": False, "error": "the fork's settings file is missing"})
 login = dict(re.findall(r"^(?:export\s+)?(PG[A-Z]+)=[\"']?([^\"'\n]*)", text, re.M))

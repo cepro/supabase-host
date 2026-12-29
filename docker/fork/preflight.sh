@@ -12,11 +12,17 @@ ok()  { echo "  ok    $*"; }
 echo "preflight: MyEnergy local stack on fork $FORK_ID"
 
 # 1. Files exist and are owner-only.
-for f in "$SECRETS/stack.env" "$SECRETS/java.env"; do
+for f in "$SECRETS/stack.env" "$SECRETS/java.env" "$SECRETS/ids.env"; do
   [ -f "$f" ] || { bad "missing $f"; continue; }
   mode=$(stat -f '%Lp' "$f")
   [ "$mode" = "600" ] && ok "$(basename "$f") is owner-only" || bad "$(basename "$f") has mode $mode, want 600"
 done
+# The ids everything below is checked against. Without them no check means anything, so refuse.
+for n in FORK_ID PROD_ID; do
+  eval "v=\$$n"
+  case "$v" in ""|*[!a-z0-9]*) bad "$n is missing or malformed in ids.env";; *) ok "$n is set";; esac
+done
+case " $PROD_ID $RETIRED_IDS " in *" $FORK_ID "*) bad "FORK_ID is production's id or a retired one";; *) ok "FORK_ID is neither production nor retired";; esac
 [ -f rendered/kong.yml ] || ./render-kong.sh >/dev/null 2>&1 || bad "could not render kong.yml"
 
 # The Java service runs with its fork profile, which binds it to this Mac and to the local ports.
@@ -30,8 +36,7 @@ EXTRA=""
 [ -f $ROOT/simt-supabase-home/.env ]   && [ "${INCLUDE_HOME:-0}" = "1" ]            && EXTRA="$EXTRA $ROOT/simt-supabase-home/.env"
 
 # 2. No production identifier anywhere in what the stack reads.
-#    hwduz83g2a = production database; khs7lzvu98 = the deleted April fork.
-for pat in 'hwduz83g2a' 'khs7lzvu98' '-mgf\.fly\.dev' '\.flycast' 'fly\.dev' 'smtp\.resend\.com' \
+for pat in $PROD_ID $RETIRED_IDS '-mgf\.fly\.dev' '\.flycast' 'fly\.dev' 'smtp\.resend\.com' \
            'sk_live_' 'pk_live_' 'rk_live_' 'veva\.topupmeters' 'topupmeters\.co\.uk' 'STRIPE_COLLECT_KEY=.'; do
   hits=$(grep -lE -- "$pat" $FILES $EXTRA 2>/dev/null | tr '\n' ' ')
   [ -z "$hits" ] && ok "no '$pat'" || bad "'$pat' found in: $hits"
@@ -68,7 +73,7 @@ loose=$(grep -hE '^\s*- "' docker-compose.yml docker-compose.debug.yml | grep -E
 [ "$(sed -n 's/^SERVER_ADDRESS=//p' "$SECRETS/java.env")" = "127.0.0.1" ] && ok "Java service binds 127.0.0.1" || bad "SERVER_ADDRESS is not 127.0.0.1; the Java service would listen on every interface"
 
 # 7. The signing secret is private to this Mac, and every key is signed with it. Supabase's
-#    published default would let any web page forge a service_role token for real residents' data.
+#    published default would let any web page forge a service_role token for the database.
 python3 - "$SECRETS/stack.env" "$SECRETS/java.env" rendered/kong.yml <<'PY' || fail=1
 import base64, hashlib, hmac, json, sys
 def env(p): return dict(l.rstrip("\n").split("=", 1) for l in open(p) if "=" in l and not l.startswith("#"))
@@ -112,20 +117,20 @@ done
 # 9. What Compose will really run, after substitution: same rules again on the resolved result.
 DC_EXTRA="-f docker-compose.debug.yml" dc --profile auth config --format json 2>/dev/null | python3 -c '
 import json, re, sys
-fork = sys.argv[1]
+fork, banned = sys.argv[1], sys.argv[2].split()
 try: raw = sys.stdin.read(); c = json.loads(raw)["services"]
 except Exception: print("  FAIL  could not resolve the Compose config"); sys.exit(1)
 hosts = re.findall(r"postgres(?:ql)?://[^@\s\"]*@([^:/\s\"]+)", raw)
 ports = [p for s in c.values() for p in s.get("ports", [])]
-prod = re.search(r"hwduz83g2a|khs7lzvu98|fly\.dev|\.flycast|resend\.com|_live_", raw)
+prod = any(b in raw for b in banned) or re.search(r"fly\.dev|\.flycast|resend\.com|_live_", raw)
 ok = True
 def check(cond, good, wrong):
     global ok
     print("  ok    " + good if cond else "  FAIL  " + wrong); ok = ok and bool(cond)
-check(len(hosts) == 3 and all(h.startswith(fork + ".") for h in hosts), "resolved: all 3 database addresses are the fork", "resolved: a database address is not the fork")
+check(fork and len(hosts) == 3 and all(h.startswith(fork + ".") for h in hosts), "resolved: all 3 database addresses are the fork", "resolved: a database address is not the fork")
 check(ports and all(p.get("host_ip") == "127.0.0.1" for p in ports), f"resolved: all {len(ports)} published ports bind 127.0.0.1", "resolved: a port is not bound to 127.0.0.1")
 check(not prod, "resolved: no production identifier", "resolved: a production identifier is present")
-sys.exit(0 if ok else 1)' "$FORK_ID" || fail=1
+sys.exit(0 if ok else 1)' "$FORK_ID" "$PROD_ID $RETIRED_IDS" || fail=1
 
 if [ $fail -eq 0 ]; then echo "preflight: PASS"; else echo "preflight: FAIL - nothing may start"; fi
 exit $fail
